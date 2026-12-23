@@ -437,11 +437,16 @@ class SwiGLUFunction(torch.autograd.Function):
 class WeightedSwiGLUFunction(torch.autograd.Function):
     @staticmethod
     def forward(
-        ctx, input, weights, fp8_input_store, clamp_value, gate_clamp_scale, linear_clamp_scale
+        ctx,
+        input,
+        weights,
+        fp8_input_store,
+        clamp_value,
+        gate_clamp_scale,
+        linear_clamp_scale,
     ):
         # Lazy import avoids the TE extension -> MLP -> fusion import cycle.
         from megatron.core.extensions.transformer_engine import propagate_te_grouped_tensor_marker
-
         input_for_backward = input.to(torch.float8_e4m3fn) if fp8_input_store else input
         propagate_te_grouped_tensor_marker(input, input_for_backward)
         ctx.save_for_backward(input_for_backward, weights)
@@ -576,7 +581,12 @@ def weighted_bias_swiglu_impl(
         output = TritonWeightedSwiGLUFunction.apply(input, weights, fp8_input_store, clamp_value)
     else:
         output = WeightedSwiGLUFunction.apply(
-            input, weights, fp8_input_store, clamp_value, gate_clamp_scale, linear_clamp_scale
+            input,
+            weights,
+            fp8_input_store,
+            clamp_value,
+            gate_clamp_scale,
+            linear_clamp_scale,
         )
 
     return output if len(ori_shape) == 2 else output.view(ori_shape[0], ori_shape[1], -1)
